@@ -2,11 +2,128 @@
 <html>
 <head>
   <title>JS引用示例</title>
+  <script>document.title = "";</script>
 </head>
 
   <h1>second.html</h1>
   <a href="https://outlook.office365.com/mail/">outlook登录</a>
   <script src="js/main.js"></script>
   <script src="js/helper.js"></script>
+
+  <div style="margin-top: 20px; padding: 10px 0; border-top: 1px dashed #ccc;">
+    <h3 style="margin: 0 0 10px 0; font-size: 16px; color: #333;">文件上传测试 (input type="file")</h3>
+
+    <!-- 1. 单文件上传 -->
+    <div style="margin-bottom: 8px;">
+        <span>单文件上传：</span>
+        <input type="file" id="singleFileInput" />
+    </div>
+
+    <!-- 2. 多文件上传 -->
+    <div style="margin-bottom: 8px;">
+        <span>多文件上传(multiple)：</span>
+        <input type="file" id="multiFileInput" multiple />
+    </div>
+
+    <!-- 3. 仅图片 -->
+    <div style="margin-bottom: 8px;">
+        <span>仅图片(accept=image/*)：</span>
+        <input type="file" id="imageFileInput" accept="image/*" />
+    </div>
+
+    <!-- 4. 仅视频 -->
+    <div style="margin-bottom: 8px;">
+        <span>仅视频(accept=video/*)：</span>
+        <input type="file" id="videoFileInput" accept="video/*" />
+    </div>
+
+    <!-- 5. 指定格式 -->
+    <div style="margin-bottom: 8px;">
+        <span>指定格式(.pdf,.docx,.xlsx)：</span>
+        <input type="file" id="specificFileInput" accept=".pdf,.docx,.xlsx" />
+    </div>
+
+    <!-- 6. JS 触发隐藏 input（模拟客户场景：按钮触发文件选择） -->
+    <div style="margin-bottom: 8px;">
+        <input type="file" id="hiddenFileInput" style="display: none;" />
+        <button onclick="document.getElementById('hiddenFileInput').click()">JS按钮触发文件选择(隐藏input)</button>
+    </div>
+
+    <!-- 7. 多文件 + JS 触发 -->
+    <div style="margin-bottom: 8px;">
+        <input type="file" id="hiddenMultiInput" style="display: none;" multiple />
+        <button onclick="document.getElementById('hiddenMultiInput').click()">JS按钮触发多文件选择</button>
+    </div>
+
+    <!-- 8. 拖拽上传区域 -->
+    <div id="dropZone"
+        style="margin: 10px 0; padding: 30px; border: 2px dashed #aaa; text-align: center; color: #888; cursor: pointer;"
+        ondragover="event.preventDefault(); this.style.borderColor='#4a90d9'; this.style.color='#4a90d9';"
+        ondragleave="this.style.borderColor='#aaa'; this.style.color='#888';"
+        ondrop="event.preventDefault(); this.style.borderColor='#aaa'; this.style.color='#888'; handleDropFiles(event);">
+        拖拽文件到此区域上传
+    </div>
+
+    <!-- 上传结果展示 -->
+    <div id="uploadResult"
+        style="margin-top: 10px; padding: 10px; background: #f5f5f5; border-radius: 4px; min-height: 30px; font-size: 13px; color: #666;">
+        选择文件后，文件信息将显示在这里...
+    </div>
+</div>
+
+<script>
+    // 通用的文件信息展示函数
+    function showFileInfo(files, source) {
+        var resultDiv = document.getElementById('uploadResult');
+        if (!files || files.length === 0) {
+            resultDiv.innerHTML = '<span style="color:#999;">未选择文件</span>';
+            return;
+        }
+        var html = '<b>来源：' + source + '</b><br>';
+        html += '<table border="1" cellpadding="4" cellspacing="0" style="border-collapse:collapse; margin-top:5px; font-size:12px;">';
+        html += '<tr style="background:#eee;"><th>#</th><th>文件名</th><th>大小</th><th>类型</th><th>最后修改</th></tr>';
+        for (var i = 0; i < files.length; i++) {
+            var f = files[i];
+            var size = f.size < 1024 ? f.size + ' B'
+                : f.size < 1024 * 1024 ? (f.size / 1024).toFixed(1) + ' KB'
+                    : (f.size / 1024 / 1024).toFixed(2) + ' MB';
+            html += '<tr>';
+            html += '<td>' + (i + 1) + '</td>';
+            html += '<td>' + f.name + '</td>';
+            html += '<td>' + size + '</td>';
+            html += '<td>' + (f.type || '未知') + '</td>';
+            html += '<td>' + new Date(f.lastModified).toLocaleString() + '</td>';
+            html += '</tr>';
+        }
+        html += '</table>';
+        resultDiv.innerHTML = html;
+    }
+
+    // 为所有 input[type=file] 绑定 change 事件
+    var fileInputs = [
+        { id: 'singleFileInput', label: '单文件上传' },
+        { id: 'multiFileInput', label: '多文件上传' },
+        { id: 'imageFileInput', label: '仅图片上传' },
+        { id: 'videoFileInput', label: '仅视频上传' },
+        { id: 'specificFileInput', label: '指定格式上传' },
+        { id: 'hiddenFileInput', label: 'JS按钮触发(单文件)' },
+        { id: 'hiddenMultiInput', label: 'JS按钮触发(多文件)' }
+    ];
+
+    fileInputs.forEach(function (item) {
+        var el = document.getElementById(item.id);
+        if (el) {
+            el.addEventListener('change', function (e) {
+                showFileInfo(e.target.files, item.label);
+            });
+        }
+    });
+
+    // 拖拽上传处理
+    function handleDropFiles(event) {
+        var files = event.dataTransfer.files;
+        showFileInfo(files, '拖拽上传');
+    }
+</script>
 </body>
 

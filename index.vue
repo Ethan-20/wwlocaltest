@@ -8,7 +8,7 @@
             <!-- v-if="imgShow == true&&item.pcpic.indexOf('.thumb.jpg') != -1" -->
             <img v-if="item.pcpic.indexOf('.thumb.jpg') != -1" :class="isAndroid?'android-imgPattern':'ios-imgPattern'" :src="item.pcpic.split('.thumb.jpg')[0]" alt="" />
             <img v-else :class="isAndroid?'android-imgPattern':'ios-imgPattern'" :src="item.pcpic" alt="" />
-            <span class="imgWord" :style="{'top':u.indexOf('wxworklocal') != -1 ? '140px' : '185px'}">
+            <span class="imgWord" :style="{'top':u.indexOf('wxworklocal') != -1 ? '140px' : '140px'}">
               <span class="imgWordWidth">{{item.title}}</span>
             </span>
           </a>
@@ -21,7 +21,7 @@
             <!-- v-if="imgShow == true&&item.pcpic.indexOf('.thumb.jpg') != -1" -->
             <img v-if="item.pcpic.indexOf('.thumb.jpg') != -1" class="imgPattern" :src="item.pcpic.split('.thumb.jpg')[0]" alt="" />
             <img v-else  class="imgPattern" :src="item.pcpic" alt="" />
-            <span class="imgWord" :style="{'top':u.indexOf('wxworklocal') != -1 ? '140px' : '185px'}">
+            <span class="imgWord" :style="{'top':u.indexOf('wxworklocal') != -1 ? '140px' : '140px'}">
               <span class="imgWordWidth">{{item.title}}</span>
             </span>
           </a>
@@ -199,6 +199,12 @@ export default {
 /deep/ .van-swipe-item{
   width: 100%;
   padding: 0px;
+}
+/deep/ .van-swipe-item a{
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
 }
 /deep/ .van-swipe__indicator--active{
   background-color: #ffffff;

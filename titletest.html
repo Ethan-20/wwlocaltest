@@ -4,6 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Project</title>
+
+    <script>
+        // Simulate HTTP 404 on first visit; normal on refresh
+        (function() {
+            var key = 'titletest_visited';
+            if (!sessionStorage.getItem(key)) {
+                // First visit: mark as visited, then redirect to 404 page
+                sessionStorage.setItem(key, '1');
+                window.location.href = '404.html?from=titletest.html';
+            }
+            // On refresh (key already set), fall through and render normally
+        })();
+    </script>
+
     <style>
         body {
             font-family: Arial, sans-serif;
