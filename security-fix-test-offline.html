@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>本地版安全修复 · 离线测试</title>
+<style>
+* { box-sizing: border-box; }
+body { max-width: 640px; margin: auto; padding: 20px 16px 40px; background: #f3f5f9; color: #202938; font: 16px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+h1 { font-size: 23px; margin: 0 0 8px; }
+h2 { font-size: 18px; margin: 0 0 8px; }
+p { margin: 8px 0; }
+section { background: white; padding: 18px; border-radius: 12px; margin: 16px 0; border: 1px solid #e0e5ee; }
+a, button { display: block; width: 100%; padding: 12px; margin: 10px 0; background: #1769cf; color: white; border: 0; border-radius: 8px; text-align: center; text-decoration: none; font: inherit; cursor: pointer; }
+.secondary { background: #eaf1fc; color: #175eae; }
+.note { font-size: 14px; color: #586578; }
+.warning { color: #925700; }
+code { overflow-wrap: anywhere; }
+#status { color: #175eae; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>本地版安全修复 · 离线测试</h1>
+<p>单个 HTML，无服务器、无依赖。仅供授权测试设备使用；不读取业务数据、不调用 JSAPI、不发送回执。</p>
+<p class="note">在企业微信 <code>JsWebActivity</code> 中打开本文件。跳到错误页后，用返回键回到这里，或重新打开文件。</p>
+
+<section>
+<h2>1. 确认测试页能执行 JS</h2>
+<button id="check-js" type="button">检查当前页面 JS</button>
+<p id="status" role="status" aria-live="polite">脚本尚未初始化。若一直显示此句，请确认不是文件预览器。</p>
+<p class="note">这里出现的「当前页面 JS 正常」弹窗是正常行为，与下面的注入标记不同。</p>
+</section>
+
+<section>
+<h2>2. ASLA 内部组件拦截</h2>
+<a id="settings" class="secondary">正对照：打开本地版应用信息</a>
+<a id="asla">尝试经 ASLA 打开 H5Activity</a>
+<p><b>修复预期：</b>应用信息页可正常打开；H5Activity 被拒绝，不出现 <code>ASLA INTERNAL PAGE LOADED</code>。</p>
+<p class="note warning">本组在 App 内点击只作分支检查。要验证报告的外部入口，请把同一文件交给手机外部浏览器打开后再点。若 scheme 被当前容器拦截，或 H5Activity 不存在，不能仅凭没打开页面判通过；需确认 ASLA 的 <code>drop self component / safe: false</code> 日志。</p>
+</section>
+
+<section>
+<h2>3. XWeb 错误页注入</h2>
+<a id="error-baseline" class="secondary">先检查：能否出现网络错误页</a>
+<a id="error-test">测试：错误页重试是否执行注入 JS</a>
+<p><b>操作：</b>点测试按钮，等网络错误页出现，再轻触「重新加载」或错误页提示的重试位置一次。</p>
+<p><b>仍有漏洞：</b>弹出 <code>XWEB-OFFLINE-INJECTION</code>，表示错误页执行了注入的 JS。</p>
+<p><b>修复预期：</b>重试不出现该标记。没有弹窗只能记为「未观察到注入」；请确认实际使用 XWeb、展示的是 SDK 错误页而非原生遮罩，并用未修复包对照。</p>
+<p class="note">本组直接在当前网页容器导航，不经过 ASLA。用无效域名触发加载失败，不需要部署服务；因此不完全复刻报告的 RST 失败条件。若容器提前阻断导航、没有到达 SDK 错误页或不显示 JS 弹窗，则本组未覆盖。</p>
+</section>
+
+<details class="note">
+<summary>查看测试地址与当前 UA</summary>
+<p>基线：<code id="baseline-url"></code></p>
+<p>注入标记：<code id="test-url"></code></p>
+<p>UA（仅供参考，不能单独证明实际内核）：<code id="ua"></code></p>
+</details>
+<noscript><p class="warning">当前容器禁用了 JavaScript，无法运行此测试页。</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+  var pkg = 'com.tencent.weworklocal';
+  var probeHtml = '<!DOCTYPE html><meta charset="utf-8"><h1>ASLA INTERNAL PAGE LOADED</h1>' +
+    '<p id="js">JS NOT EXECUTED</p><script>document.getElementById("js").textContent="ASLA PROBE JS EXECUTED"<\/script>';
+  var probeUrl = 'data:text/html,' + encodeURIComponent(probeHtml);
+  function scheme(command) {
+    return 'wxworklocal://weworkauthguide/g?intent=' + encodeURIComponent(command);
+  }
+  document.getElementById('settings').href = scheme('-a android.settings.APPLICATION_DETAILS_SETTINGS -d package:' + pkg);
+  document.getElementById('asla').href = scheme('-n ' + pkg + '/com.tencent.wework.api.view.H5Activity --es url ' + probeUrl);
+  var baseline = 'http://wecom-regression.invalid/error/';
+  var injection = baseline + "',alert('XWEB-OFFLINE-INJECTION')//";
+  document.getElementById('error-baseline').href = baseline;
+  document.getElementById('error-test').href = injection;
+  document.getElementById('baseline-url').textContent = baseline;
+  document.getElementById('test-url').textContent = injection;
+  document.getElementById('ua').textContent = navigator.userAgent;
+  document.getElementById('check-js').onclick = function () {
+    document.getElementById('status').textContent = '当前页面 JS 正常。下一步可点 ASLA 或 XWeb 测试。';
+    alert('当前页面 JS 正常（不是注入标记）');
+  };
+  document.getElementById('error-test').onclick = function () {
+    return window.confirm('将打开网络错误页。错误页出现后，请按提示重试一次；只有出现 XWEB-OFFLINE-INJECTION 弹窗才是注入执行。继续？');
+  };
+  document.getElementById('status').textContent = '脚本已初始化，可点击按钮测试。';
+})();
+</script>
+</body>
+</html>
