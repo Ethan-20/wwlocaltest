@@ -26,17 +26,17 @@ textarea { width: 100%; min-height: 70px; font: 13px/1.5 monospace; padding: 8px
 <body>
 <h1>本地版安全修复 · 离线测试</h1>
 <p>单个 HTML，无服务器、无依赖。仅供授权测试设备使用；不读取业务数据、不调用 JSAPI、不发送回执。</p>
-<p class="note">页面版本：离线 v3。<code>JsWebActivity</code> 也承载 HTML 附件预览；附件预览不等于普通 XWeb 网页容器。跳到错误页后，用返回键回到这里，或重新打开文件。</p>
+<p class="note">页面版本：离线 v5。仅保留页面 JS 正对照与 ASLA 测试，不覆盖 XWeb 错误页注入回归。<code>JsWebActivity</code> 也承载 HTML 附件预览；附件预览不等于普通 XWeb 网页容器。</p>
 <p id="environment" role="status" aria-live="polite">正在识别打开环境…</p>
-<p class="note">附件预览器允许 JS、禁止所有外链和 Scheme，这时下方按钮只能记录点击，无法进行这两项回归。ASLA 请用外部浏览器打开同一 HTML；XWeb 需将测试 URL 交给 App 内普通网页入口或可信 debug 入口，且确认实际 SDK 错误页。不要为测试关闭附件预览的安全限制。</p>
+<p class="note">附件预览器允许 JS、禁止所有外链和 Scheme。ASLA 请用外部浏览器打开同一 HTML。不要为测试关闭生产环境的附件预览保护。</p>
 
 <section>
 <h2>1. 确认测试页能执行 JS</h2>
 <button id="check-js" type="button">检查当前页面 JS</button>
 <p id="status" role="status" aria-live="polite">脚本尚未初始化。若一直显示此句，请确认不是文件预览器。</p>
 <p><b>修复前：</b>页面脚本已初始化，点击后更新状态并弹出「当前页面 JS 正常」。</p>
-<p><b>修复后：</b>应与修复前相同，正常网页 JS 不应被这两项修复禁用。</p>
-<p class="note">这是页面运行正对照，不是漏洞注入；若无反馈，先确认 JS 是否启用。以下「修复前」指本地版未加入 isSafeAuthGuideIntent / 未升级 XWeb 的包，「修复后」指两项改动已生效的包。请在同一设备、相同入口对比，不套用报告中 SaaS 版的旧黑名单预期。</p>
+<p><b>修复后：</b>应与修复前相同，正常网页 JS 不应被 ASLA 修复禁用。</p>
+<p class="note">这是页面运行正对照，不是漏洞注入；若无反馈，先确认 JS 是否启用。以下「修复前」指本地版未加入 isSafeAuthGuideIntent 的包，「修复后」指该改动已生效的包。请在同一设备、相同入口对比，不套用报告中 SaaS 版的旧黑名单预期。</p>
 </section>
 
 <section>
@@ -53,28 +53,11 @@ textarea { width: 100%; min-height: 70px; font: 13px/1.5 monospace; padding: 8px
 <p class="note warning">用手机外部浏览器打开同一 HTML 后点击；App 内普通网页入口仅检查内部转发分支。若附件预览拦截 Scheme、未登录、未拉起 ASLA 或目标不可解析，则前后均可能无反应，记为未覆盖，不判通过。修复前拉起预期来自本地 HEAD，报告中 SaaS 旧版已屏蔽 JsWebActivity，不适用该对照。</p>
 </section>
 
-<section>
-<h2>3. XWeb 错误页注入</h2>
-<a id="error-baseline" class="secondary">先检查：能否出现网络错误页</a>
-<p id="error-baseline-result" class="note feedback" role="status" aria-live="polite">尚未点击。</p>
-<p><b>修复前：</b>正常导航至无效域名，加载失败后显示错误页；按错误页提示重试仍失败，不出现注入标记。</p>
-<p><b>修复后：</b>仍应正常显示加载失败提示并支持产品规定的重试操作，不出现注入标记；升级 SDK 后错误页样式或重试入口可以变化。本条是错误页基线，不用于单独判断注入修复。</p>
-<a id="error-test">测试：错误页重试是否执行注入 JS</a>
-<p id="error-test-result" class="note feedback" role="status" aria-live="polite">尚未点击。</p>
-<p><b>操作：</b>通过 App 内普通网页入口打开测试 URL，等实际 XWeb SDK 错误页出现，再轻触「重新加载」或错误页提示的重试位置一次。</p>
-<p><b>修复前：</b>若实际运行的是报告涉及的易受攻击 SDK 错误页模板，轻触重试应弹出 <code>XWEB-OFFLINE-INJECTION</code>，说明失败 URL 被拼接为 JS 执行；正常加载失败本身不应在点击前执行这段 JS。</p>
-<p><b>修复后：</b>同样的失败 URL 和重试动作不应弹出该标记；仍有标记即修复失效。没有弹窗只能记为「未观察到注入」，须确认实际 XWeb、SDK 错误页及重试动作，并以有效的修复前对照佐证。</p>
-<p class="note warning">修复前若也未出现标记，可能是原生错误遮罩、已安全的内核、弹窗抑制或测试路径未覆盖，不能用「两边都无弹窗」认定本次 SDK 升级生效。ASLA 已拦截目标不等于本项通过，两组测试独立进行。</p>
-<p class="note">本组直接在当前网页容器导航，不经过 ASLA。用无效域名触发加载失败，不需要部署服务；因此不完全复刻报告的 RST 失败条件。若容器提前阻断导航、没有到达 SDK 错误页或不显示 JS 弹窗，则本组未覆盖。</p>
-</section>
-
 <details class="note">
 <summary>查看或手动复制测试地址、环境信息</summary>
-<p>长按下方文本框即可选择复制，不依赖剪贴板权限。ASLA 地址交给外部浏览器；XWeb 地址交给 App 的正常网页入口（不是 HTML 附件预览）。</p>
+<p>长按下方文本框即可选择复制，不依赖剪贴板权限。ASLA 地址交给外部浏览器。</p>
 <label>ASLA 设置页正对照<textarea id="settings-url" readonly spellcheck="false"></textarea></label>
 <label>ASLA JsWebActivity<textarea id="asla-url" readonly spellcheck="false"></textarea></label>
-<label>XWeb 错误页基线<textarea id="baseline-url" readonly spellcheck="false"></textarea></label>
-<label>XWeb 注入标记<textarea id="test-url" readonly spellcheck="false"></textarea></label>
 <p>当前页面地址：<code id="page-url"></code></p>
 <p>UA（仅供参考，不能单独证明实际内核）：<code id="ua"></code></p>
 </details>
@@ -90,25 +73,20 @@ textarea { width: 100%; min-height: 70px; font: 13px/1.5 monospace; padding: 8px
   }
   document.getElementById('settings').href = scheme('-a android.settings.APPLICATION_DETAILS_SETTINGS -d package:' + pkg);
   document.getElementById('asla').href = scheme('-n ' + pkg + '/com.tencent.wework.common.web.JsWebActivity --es extra_web_url ' + baseline);
-  var injection = baseline + "',alert('XWEB-OFFLINE-INJECTION')//";
-  document.getElementById('error-baseline').href = baseline;
-  document.getElementById('error-test').href = injection;
   document.getElementById('settings-url').value = document.getElementById('settings').href;
   document.getElementById('asla-url').value = document.getElementById('asla').href;
-  document.getElementById('baseline-url').value = baseline;
-  document.getElementById('test-url').value = injection;
   document.getElementById('ua').textContent = navigator.userAgent;
   document.getElementById('page-url').textContent = location.href;
   var isSafePreview = location.hostname.toLowerCase() === 'safe-preview.local';
   var environment = document.getElementById('environment');
   environment.textContent = isSafePreview ?
-    '已识别 HTML 附件安全预览器（safe-preview.local）：允许 JS，但原生禁止所有外链和 Scheme；此入口不能测试 ASLA 或 XWeb 错误页。按钮没跳转不代表修复通过。' :
+    '已识别 HTML 附件安全预览器（safe-preview.local）：允许 JS，但原生禁止所有外链和 Scheme；此入口不能测试 ASLA。按钮没跳转不代表修复通过。' :
     '未识别到 safe-preview.local。仅凭 Activity 名称或 UA 不能确定是普通 XWeb 容器；下方会记录点击。若始终停在本页，需核对导航拦截日志。';
   document.getElementById('check-js').onclick = function () {
     document.getElementById('status').textContent = '当前页面 JS 正常。JS 能运行不代表容器允许导航或使用 XWeb。';
     alert('当前页面 JS 正常（不是注入标记）');
   };
-  ['settings', 'asla', 'error-baseline', 'error-test'].forEach(function (id) {
+  ['settings', 'asla'].forEach(function (id) {
     var link = document.getElementById(id);
     var result = document.getElementById(id + '-result');
     var attempt = 0;
@@ -122,7 +100,7 @@ textarea { width: 100%; min-height: 70px; font: 13px/1.5 monospace; padding: 8px
         result.textContent = '已收到点击。当前附件安全预览器会在原生层拦截此目标；本用例未覆盖，不能判通过。请使用说明中的正确入口。';
         return true;
       }
-      result.textContent = '已收到点击，正在请求导航。' + (id === 'error-test' ? '出现实际 SDK 错误页后请重试一次，观察注入标记。' : '');
+      result.textContent = '已收到点击，正在请求导航。';
       var originalUrl = location.href;
       window.setTimeout(function () {
         if (current !== attempt || leftPage || document.hidden || location.href !== originalUrl) { return; }
@@ -131,7 +109,7 @@ textarea { width: 100%; min-height: 70px; font: 13px/1.5 monospace; padding: 8px
       return true;
     };
   });
-  document.getElementById('status').textContent = '离线 v3 脚本已初始化；所有测试按钮均有文字反馈。';
+  document.getElementById('status').textContent = '离线 v5 脚本已初始化；所有测试按钮均有文字反馈。';
 })();
 </script>
 </body>
